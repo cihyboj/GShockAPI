@@ -13,8 +13,9 @@ import org.avmedia.gshockapi.utils.Utils
 import timber.log.Timber
 
 /**
- * Exercise setting, class 0x2D: step goal (4-byte little-endian BCD), height in cm
- * and weight in kg (2-byte little-endian BCD, each byte inverted).
+ * Exercise setting, class 0x2D: flags (byte 1, bit 0 = Step Reminder), step goal (4-byte
+ * little-endian BCD), height in cm and weight in kg (2-byte little-endian BCD, each byte
+ * inverted). Write a profile read from the watch (copy it), so the flags are kept.
  *
  * The encoding is upstream's (izivkov/GShockAPI ExerciseIO). This fork reads it
  * fresh every time (no CachedIO) and returns null instead of hanging when the
@@ -63,7 +64,7 @@ object ExerciseIO {
         val weightBytes = invert(toBcdLe(profile.weight, 2))
         val payload = ByteArray(2 + stepGoalBytes.size + heightBytes.size + weightBytes.size)
         payload[0] = CLASS_EXERCISE.toByte()
-        payload[1] = 0
+        payload[1] = (profile.flags and 0xFF).toByte()
         stepGoalBytes.copyInto(payload, 2)
         heightBytes.copyInto(payload, 2 + stepGoalBytes.size)
         weightBytes.copyInto(payload, 2 + stepGoalBytes.size + heightBytes.size)
@@ -76,6 +77,7 @@ object ExerciseIO {
             stepGoal = bcdLe(payload.copyOfRange(2, 6)),
             height = bcdLe(invert(payload.copyOfRange(6, 8))),
             weight = bcdLe(invert(payload.copyOfRange(8, 10))),
+            flags = payload[1].toInt() and 0xFF,
         )
     }
 
