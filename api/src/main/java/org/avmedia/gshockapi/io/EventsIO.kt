@@ -101,17 +101,6 @@ object EventsIO {
         fun toJson(events: ArrayList<Event>): String =
             Gson().toJson(events)
 
-        fun <T> appendAndTruncate(
-            arr1: ArrayList<T>,
-            arr2: ArrayList<T>,
-            maxSize: Int
-        ): ArrayList<T> =
-            ArrayList<T>().apply {
-                addAll(arr1)
-                addAll(arr2)
-                while (size > maxSize) removeAt(size - 1)
-            }
-
         fun getEnabledEvents(events: ArrayList<Event>): ArrayList<Event> =
             events.filter { it.enabled } as ArrayList<Event>
 
@@ -127,13 +116,11 @@ object EventsIO {
                 }
             }
 
+        // Unused slots get empty reminders. Filling them with disabled events would copy
+        // titles and dates the user deselected onto the watch.
         fun getEventsToSend(): ArrayList<Event> =
             padToMax(
-                appendAndTruncate(
-                    getEnabledEvents(events),
-                    events.filter { !it.enabled } as ArrayList<Event>,
-                    MAX_REMINDERS
-                ),
+                ArrayList(getEnabledEvents(events).take(MAX_REMINDERS)),
                 MAX_REMINDERS
             )
 
